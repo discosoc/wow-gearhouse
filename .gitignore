@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Claude Code local (per-machine) settings
+.claude/settings.local.json
+
+# WoW SavedVariables copied in for debugging
+*.lua.bak
+SavedVariables/
+
+# Packaging output
+*.zip

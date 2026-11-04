@@ -1,0 +1,414 @@
+================================================================================
+                        GEARHOUSE ADDON STYLE GUIDE
+================================================================================
+
+PROJECT PHILOSOPHY
+------------------
+- Start small, build modular
+- Separate design (layout/UI) from logic (functionality)
+- Maintain consistency across all modules
+- Prioritize readability and maintainability over cleverness
+
+
+FILE ORGANIZATION
+-----------------
+1. Core Files:
+   - gearhouse.lua      : Main addon initialization, config, slash commands
+   - gearhouse.toc      : Addon manifest
+   
+2. Module Files (Pure Lua):
+   - unitframes.lua     : Unit frame creation and management
+   - controls.lua       : Control panel UI and settings management
+   - [future].lua       : Additional features as separate modules
+   
+   Note: All UI elements created programmatically in Lua for consistency
+         and maintainability. XML no longer used.
+
+3. File Naming:
+   - All lowercase for filenames
+   - Use underscores for multi-word files (e.g., action_bars.lua)
+   - Descriptive names reflecting module purpose
+
+
+CODE STYLE - LUA
+----------------
+1. Naming Conventions:
+   - Local variables: camelCase (e.g., playerFrame, configTable)
+   - Global/Addon namespace: PascalCase (e.g., Gearhouse, GH_PlayerFrame)
+   - Constants: UPPER_SNAKE_CASE (e.g., DEFAULT_WIDTH, MAX_RETRIES)
+   - Private functions: camelCase (e.g., updateHealth, createButton)
+   - Public/Exposed functions: PascalCase (e.g., ApplyConfig, CreateWindow)
+
+2. Structure:
+   -- File header comment
+   local addonName, addon = ...
+   
+   -- Local references to frequently used globals
+   local CreateFrame = CreateFrame
+   
+   -- Constants
+   local CONSTANT_VALUE = 10
+   
+   -- Local variables
+   local privateVar = {}
+   
+   -- Local functions
+   local function privateFunction()
+   end
+   
+   -- Public functions (exposed to addon namespace)
+   function addon.PublicFunction()
+   end
+   
+   -- Event handlers
+   frame:SetScript("OnEvent", function(self, event, ...)
+   end)
+
+3. Tables and Configuration:
+   - Use table literals for static data
+   - Constants table at top of file for styling values
+   - Configuration tables should be descriptive
+
+4. Comments:
+   - Minimal inline comments (code should be self-documenting)
+   - Function headers only for complex logic
+   - Section dividers for file organization
+
+
+UI STYLING CONSTANTS
+--------------------
+Use consistent spacing and sizing across all UI elements:
+
+local UI_CONSTANTS = {
+    -- Spacing
+    SPACING_TINY = 5,
+    SPACING_SMALL = 10,
+    SPACING_MEDIUM = 20,
+    SPACING_LARGE = 30,
+    SPACING_SECTION = 40,
+    
+    -- Layout
+    CONTENT_PADDING = 10,
+    INDENT_WIDTH = 10,
+    ROW_HEIGHT = 30,
+    COLUMN_GAP = 20,
+    
+    -- Window dimensions
+    CONTROL_PANEL_WIDTH = 450,  -- Wide enough for two-column layout
+    CONTROL_PANEL_HEIGHT = 450,
+    COLUMN_LEFT_X = 10,         -- Left column start position
+    COLUMN_RIGHT_X = 225,       -- Right column at 50% of window width
+    
+    -- Colors
+    COLOR_DIVIDER = {0.4, 0.4, 0.4, 0.8},
+    COLOR_BACKGROUND = {0, 0, 0, 0.5},
+    
+    -- Sizes
+    BUTTON_HEIGHT = 25,
+    EDITBOX_WIDTH = 60,
+    CHECKBOX_SIZE = 20
+}
+
+WINDOW LAYOUT PRINCIPLES
+------------------------
+- Control panels should be 450px wide to support two-column layouts
+- Right column should be positioned at 50% of window width (225px for 450px window)
+- Use two-column layout for option rows when space permits
+- Group related options in the same row (e.g., Width and Height)
+
+CONTROL ALIGNMENT STANDARDS
+---------------------------
+- All interactive controls (inputs, color pickers, dropdowns) are RIGHT-ALIGNED
+- Left column controls align to 200px from row's left edge
+- Right column controls align to 430px from row's left edge (for 450px window)
+- Checkboxes for enable/disable remain LEFT-ALIGNED next to their labels
+- Labels remain left-aligned at their column positions (0px or 230px)
+- This creates consistent visual alignment with controls forming neat columns
+
+Example positioning:
+  -- Left column input
+  input:SetPoint("RIGHT", row, "LEFT", 200, 0)
+  
+  -- Right column input  
+  input:SetPoint("RIGHT", row, "LEFT", 430, 0)
+  
+  -- Dropdown (wider, needs extra space)
+  dropdown:SetPoint("RIGHT", row, "LEFT", 215, -2)
+
+SPACING AND PADDING STANDARDS
+------------------------------
+- Frame border to headings: 10px (CONTENT_PADDING)
+- Between sections: 10px (CONTENT_PADDING) - consistent with top spacing
+- Around dividers: 40px above and below (when used)
+- Heading to first child: 30px (SPACING_LARGE)
+- Child items indent: 10px (INDENT_WIDTH) from heading x position
+- Between child rows: 30px (ROW_HEIGHT)
+- Cancel/Apply buttons specifically: 
+  * Minimum 40px padding from last content row (matching SPACING_SECTION)
+  * Must be direct children of main frame, NOT nested in content container
+  * Positioned 10px from bottom frame border
+  * Anchored to main frame's BOTTOMRIGHT with appropriate x offsets
+- Other action buttons (e.g., Reset, Test, etc.):
+  * May be positioned within content container as appropriate
+  * Follow standard row spacing when part of content flow
+- Dividers should only separate major section groups (e.g., Global Settings from Frame-specific settings)
+
+IMPORTANT: Row Container Pattern
+- All option rows should use container frames with consistent height (30px)
+- This ensures uniform spacing even with different control types
+- Controls are positioned within their row container, not directly on the content frame
+- This prevents visual spacing inconsistencies between different control types
+
+Why this matters:
+- Direct positioning (y=-340) vs container positioning creates different visual results
+- Even with identical mathematical spacing, controls without containers appear closer together
+- Container frames provide vertical centering that affects perceived spacing
+- Mixing positioning methods (some with containers, some without) breaks visual consistency
+- Always wrap standalone controls in a row container frame for uniform appearance
+
+TEXT FORMATTING CONVENTIONS
+---------------------------
+- Window titles: Title Case (e.g., "Gearhouse Control")
+- Section headings: Title Case (e.g., "Global Settings", "Player Frame")
+- Control labels: Sentence case (e.g., "Width:", "Health color:")
+- Checkbox labels: Sentence case (e.g., "Threat-based health color")
+- Button text: Title Case (e.g., "Apply", "Cancel")
+
+CUSTOM SETTING OVERRIDE DISPLAY
+--------------------------------
+When implementing settings that can override global/parent settings:
+- Unchecked state indicates using the global/parent value
+- Checked state indicates using a custom override value
+- Visual feedback for override state:
+  * Unchecked (using global): 
+    - Set alpha to 0.8 (80% opacity)
+    - Set text color to grey (0.5, 0.5, 0.5)
+  * Checked (using custom): 
+    - Set alpha to 1.0 (fully opaque)
+    - Set text color to white (1, 1, 1)
+- Important: Settings should remain interactive even when visually faded
+- Users can modify values even when unchecked (prepares value for when checked)
+- The visual changes apply to both the label and the control (input/color button)
+
+Example implementation:
+  local isCustom = not config.useGlobalSetting
+  label:SetAlpha(isCustom and 1 or 0.8)
+  control:SetAlpha(isCustom and 1 or 0.8)
+  if isCustom then
+      label:SetTextColor(1, 1, 1)
+  else
+      label:SetTextColor(0.5, 0.5, 0.5)
+  end
+
+
+
+UI CREATION PRINCIPLES
+----------------------
+1. Frame Creation:
+   - Use CreateFrame for all UI elements
+   - Create reusable helper functions for common patterns
+   - Use row containers for consistent spacing (30px height)
+   - Each interactive element in its own frame for clear /fstack behavior
+
+2. Layout Management:
+   - Define UI constants at the top of the file
+   - Use relative positioning with clear parent relationships
+   - Calculate positions programmatically for easy adjustments
+   - Group related controls in container frames
+
+3. Section Structure (REQUIRED for control panels):
+   
+   TERMINOLOGY:
+   - "Section" = Complete container including header and all child option rows
+   - "Header" = The clickable title row at the top of each section
+   - "Child rows" = All option/setting rows beneath the header
+   
+   STRUCTURE:
+   - Each section must be wrapped in a container frame
+   - Section containers auto-size to their content
+   - All rows within a section are TRUE CHILDREN of the section container
+   - Header row and option rows are siblings within the section container
+   - Structure: content -> sectionContainer -> rows (header and options)
+   
+   SPACING:
+   - Between sections: 10px (CONTENT_PADDING)
+   - Top of frame to first section: 10px (CONTENT_PADDING)
+   - When divider is used: 10px + divider + 10px = 20px total
+   - Section header to first option: 30px (SPACING_LARGE)
+   - Between option rows: 30px (ROW_HEIGHT)
+   
+   COLLAPSIBLE SECTIONS:
+   - Headers are clickable to expand/collapse
+   - No visual indicators (arrows, +/-, etc.) - clean minimal design
+   - Hover highlight provides interaction feedback
+   - Sections below shift up/down when others collapse/expand
+   - Section height recalculates dynamically
+   
+   Example structure:
+   content (Frame)
+     └── sectionContainer (Frame, auto-height)
+          ├── headerRow (Frame, 30px height, clickable)
+          │   ├── enableCheckbox (CheckButton, optional)
+          │   └── sectionHeader (FontString)
+          ├── optionRow1 (Frame, 30px height, child)
+          ├── optionRow2 (Frame, 30px height, child)
+          └── optionRow3 (Frame, 30px height, child)
+
+4. Naming Conventions:
+   - Global frame names: GH_FrameName (only when necessary)
+   - Local variables for frames: descriptive camelCase
+   - Avoid global names unless required for saved layouts
+
+
+SAVE STATE MANAGEMENT
+---------------------
+1. Configuration Layers:
+   - GearhouseDB: Character-specific saved settings (persisted to disk)
+   - GearhouseGlobalDB: Account-wide saved settings (persisted to disk)
+   - addon.config: Runtime config loaded from GearhouseDB
+   - stagingConfig: Working copy for control panel changes
+   - defaultConfig: Default values for new installations
+
+2. Apply Settings Function:
+   The centralized ApplySettings(configToApply) function handles all setting applications:
+   - Takes any configuration object as parameter
+   - Applies misc UI settings (Status Bar, Pet Bar, Quick Join)
+   - Applies unit frame settings via addon.ApplyConfig()
+   - Single source of truth for how settings are applied
+
+3. Control Panel Behavior:
+   - Opening: Loads stagingConfig from addon.config (saved values)
+   - Changes: Update stagingConfig only (real-time preview)
+   - Apply: Saves stagingConfig to GearhouseDB, updates addon.config, calls ApplySettings(config)
+   - Cancel/ESC: Reverts stagingConfig to addon.config, calls ApplySettings(addon.config)
+   - Tab Switch: Same as Cancel (discards unsaved changes)
+
+4. Save State Flow:
+   Apply Button:
+     stagingConfig -> config -> GearhouseDB (disk) -> ApplySettings(config)
+
+   Cancel/ESC/Tab:
+     addon.config -> stagingConfig -> ApplySettings(addon.config)
+
+   This ensures changes are temporary until explicitly saved via Apply.
+
+
+MODULAR DESIGN PRINCIPLES
+-------------------------
+1. Each module should:
+   - Have a clear, single purpose
+   - Expose minimal public interface through addon namespace
+   - Handle its own events
+   - Not directly modify other modules' data
+
+2. Communication between modules:
+   - Through addon namespace
+   - Events for loose coupling
+   - Config table for shared settings
+
+3. Initialization order (in .toc):
+   - gearhouse.lua (core/config)
+   - Module files (unitframes, controls, etc.)
+   - Modules can expect config to be available
+
+
+DATA STORAGE SCOPE
+------------------
+1. DEFAULT: All settings are CHARACTER-SPECIFIC unless explicitly stated otherwise
+   - Stored in GearhouseDB (per-character saved variables)
+   - Includes: unit frames, UI positions, misc UI settings
+   
+2. ACCOUNT-WIDE: Only for explicitly shared data
+   - Stored in GearhouseGlobalDB (account saved variables)
+   - Currently includes: sound mutes
+   - Future: profiles system
+   
+3. When adding new settings:
+   - Default to character-specific (use config/stagingConfig)
+   - Only use globalConfig for data that MUST be shared
+   - Document clearly if a setting is account-wide
+   - Consider user expectations (UI layout = per-char, mutes = account-wide)
+
+
+VERSION CONTROL PRACTICES
+-------------------------
+1. Commit messages should be clear and descriptive
+2. One feature/fix per commit when possible
+3. Test changes before committing
+4. Update version number in .toc for releases
+
+
+FUTURE CONSIDERATIONS
+--------------------
+As the addon grows:
+1. Consider namespacing modules (addon.UnitFrames, addon.Options)
+2. May need event dispatcher for complex inter-module communication
+3. Could add debug/logging system
+4. Might benefit from localization support
+
+
+TAB SYSTEM FOR CONTROL PANELS
+------------------------------
+1. Tab Creation:
+   - Tabs are defined in a simple array structure:
+     local tabs = {
+         {name = "Units", active = true},
+         {name = "Profiles", active = false}
+     }
+   - The 'active' field determines initial selection
+   - Tab order is determined by array order
+
+2. Tab Layout:
+   - Tab panel: 120px wide, positioned on left side
+   - Tab buttons: 100px wide, 20px tall
+   - Vertical spacing: 25px between tabs (5px gap)
+   - Text alignment: LEFT-JUSTIFIED with 10px padding
+   - Position: Start 10px from top of tab panel
+   - Vertical divider: 2px wide grey border between tabs and content
+
+3. Tab Styling:
+   - Active tab: Grey background (0.176, 0.176, 0.176) matching section headers
+   - Inactive tab: No background
+   - Text colors: System default yellow (active), grey (inactive)
+   - All tabs use hover highlight effect
+
+4. Tab Content Management:
+   - Each tab has its own container frame
+   - Content is created once and cached
+   - Switching tabs hides all containers, shows selected
+   - Tab switches discard unsaved changes (revert to saved values)
+
+5. Adding New Tabs:
+   - Add entry to tabs array
+   - Add content creation in BuildTabContent function
+   - Content follows standard control panel layout rules
+
+
+EXAMPLE: Adding a New Module
+----------------------------
+1. Create module files:
+   - features/newfeature.lua
+   - features/newfeature.xml (if needed)
+
+2. Basic module structure:
+   local addonName, addon = ...
+   local module = {}
+   addon.NewFeature = module
+   
+   function module:Initialize()
+       -- Setup code
+   end
+   
+   function module:Enable()
+       -- Enable functionality
+   end
+
+3. Add to .toc file in correct load order
+
+4. Initialize from main addon file if needed
+
+
+================================================================================
+Last Updated: [Current Session]
+Maintain this guide as the addon evolves
+================================================================================

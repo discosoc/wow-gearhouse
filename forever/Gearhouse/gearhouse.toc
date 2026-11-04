@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Gearhouse
+## Notes: Customizable UI enhancements and unit frames
+## Author: YourName
+## Version: 1.0
+## SavedVariables: GearhouseGlobalDB
+## SavedVariablesPerCharacter: GearhouseDB
+
+gearhouse.lua
+profiles.lua
+unitframes.lua
+controls.lua

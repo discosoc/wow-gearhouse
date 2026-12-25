@@ -1267,6 +1267,71 @@ local function CreateControlPanel()
             controls.target.altResourceDropdown = altResourceDropdown
             RegisterControl(altResourceCheck, "target.showAltResource", "checkbox")
             RegisterControl(altResourceDropdown, "target.altResourceType", "dropdown", {dependsOn = "target.showAltResource"})
+            sectionY = sectionY - UI_CONSTANTS.ROW_HEIGHT
+
+            -- Range finder checkbox, spell input and border color row
+            local rangeRow = CreateRowInSection(targetSection, sectionY)
+            rangeRow:SetPoint("TOPLEFT", targetSection, "TOPLEFT", 20, sectionY)
+            table.insert(targetSection.rows, rangeRow)
+
+            local rangeCheck = CreateFrame("CheckButton", nil, rangeRow, "UICheckButtonTemplate")
+            rangeCheck:SetSize(UI_CONSTANTS.CHECKBOX_SIZE, UI_CONSTANTS.CHECKBOX_SIZE)
+            rangeCheck:SetPoint("LEFT", rangeRow, "LEFT", 0, 0)
+            rangeCheck:SetChecked(saveSoft.target.rangeFinder)
+
+            local rangeLabel = rangeRow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            rangeLabel:SetText("Range finder")
+            rangeLabel:SetPoint("LEFT", rangeCheck, "RIGHT", 5, 0)
+
+            local rangeInput = CreateFrame("EditBox", nil, rangeRow, "InputBoxTemplate")
+            rangeInput:SetSize(120, 20)
+            rangeInput:SetPoint("LEFT", rangeLabel, "RIGHT", 15, 0)
+            rangeInput:SetAutoFocus(false)
+            rangeInput:SetText(saveSoft.target.rangeFinderSpell or "")
+
+            local function SaveRangeSpell(self)
+                saveSoft.target.rangeFinderSpell = strtrim(self:GetText())
+                addon.ApplyConfig(saveSoft)
+            end
+            rangeInput:SetScript("OnEnterPressed", function(self)
+                SaveRangeSpell(self)
+                self:ClearFocus()
+            end)
+            rangeInput:SetScript("OnEditFocusLost", SaveRangeSpell)
+            rangeInput:SetScript("OnEscapePressed", function(self)
+                self:ClearFocus()
+                if GH_ControlFrame then
+                    GH_ControlFrame:Hide()
+                end
+            end)
+
+            local rangeColorBtn = CreateColorButton(rangeRow, saveSoft.target.rangeFinderColor, function(r, g, b)
+                saveSoft.target.rangeFinderColor[1] = r
+                saveSoft.target.rangeFinderColor[2] = g
+                saveSoft.target.rangeFinderColor[3] = b
+                addon.ApplyConfig(saveSoft)
+            end)
+            rangeColorBtn:SetPoint("RIGHT", rangeRow, "LEFT", 430, 0)
+
+            local rangeEnabled = saveSoft.target.rangeFinder
+            rangeInput:SetAlpha(rangeEnabled and 1 or 0.5)
+            rangeInput:SetEnabled(rangeEnabled and true or false)
+            rangeColorBtn:SetAlpha(rangeEnabled and 1 or 0.5)
+
+            rangeCheck:SetScript("OnClick", function(self)
+                saveSoft.target.rangeFinder = self:GetChecked()
+                rangeInput:SetAlpha(self:GetChecked() and 1 or 0.5)
+                rangeInput:SetEnabled(self:GetChecked())
+                rangeColorBtn:SetAlpha(self:GetChecked() and 1 or 0.5)
+                addon.ApplyConfig(saveSoft)
+            end)
+
+            controls.target.rangeCheck = rangeCheck
+            controls.target.rangeInput = rangeInput
+            controls.target.rangeColorBtn = rangeColorBtn
+            RegisterControl(rangeCheck, "target.rangeFinder", "checkbox")
+            RegisterControl(rangeInput, "target.rangeFinderSpell", "editbox", {dependsOn = "target.rangeFinder"})
+            RegisterControl(rangeColorBtn, "target.rangeFinderColor", "colorbutton", {dependsOn = "target.rangeFinder"})
 
             -- Set section height
             targetSection.expandedHeight = math.abs(sectionY) + UI_CONSTANTS.ROW_HEIGHT

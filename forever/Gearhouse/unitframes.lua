@@ -231,6 +231,52 @@ targetFrame.resourceBar:SetScript("OnUpdate", function(self, elapsed)
 	end
 end)
 
+-- Range finder border: shown over the target frame edges when an attackable target is out of range
+local RANGE_BORDER_SIZE = 4
+local RANGE_CHECK_INTERVAL = 0.1
+
+-- Non-secure child frame so it layers above the bars without touching the secure parent
+targetFrame.rangeBorder = CreateFrame("Frame", nil, targetFrame)
+targetFrame.rangeBorder:SetAllPoints()
+targetFrame.rangeBorder:SetFrameLevel(targetFrame:GetFrameLevel() + 10)
+targetFrame.rangeBorder:SetAlpha(0)
+targetFrame.rangeBorder.edges = {}
+
+local function createRangeEdge(point1, point2, isHorizontal)
+	local edge = targetFrame.rangeBorder:CreateTexture(nil, "OVERLAY")
+	edge:SetPoint(point1)
+	edge:SetPoint(point2)
+	if isHorizontal then
+		edge:SetHeight(RANGE_BORDER_SIZE)
+	else
+		edge:SetWidth(RANGE_BORDER_SIZE)
+	end
+	table.insert(targetFrame.rangeBorder.edges, edge)
+end
+
+createRangeEdge("TOPLEFT", "TOPRIGHT", true)
+createRangeEdge("BOTTOMLEFT", "BOTTOMRIGHT", true)
+createRangeEdge("TOPLEFT", "BOTTOMLEFT", false)
+createRangeEdge("TOPRIGHT", "BOTTOMRIGHT", false)
+
+local function isTargetOutOfRange(spell)
+	if not spell or spell == "" then return false end
+	if not UnitExists("target") or UnitIsDead("target") or not UnitCanAttack("player", "target") then
+		return false
+	end
+	local inRange = C_Spell.IsSpellInRange(tonumber(spell) or spell, "target")
+	if inRange == nil or not canaccessvalue(inRange) then return false end
+	return inRange == false
+end
+
+targetFrame.rangeBorder.elapsed = 0
+targetFrame.rangeBorder:SetScript("OnUpdate", function(self, elapsed)
+	self.elapsed = self.elapsed + elapsed
+	if self.elapsed < RANGE_CHECK_INTERVAL then return end
+	self.elapsed = 0
+	self:SetAlpha((self.enabled and isTargetOutOfRange(self.spell)) and 1 or 0)
+end)
+
 -- Create the pet frame (use Button with SecureUnitButtonTemplate for right-click menu)
 local petFrame = CreateFrame("Button", "GH_PetFrame", UIParent, "SecureUnitButtonTemplate")
 petFrame:SetSize(150, 40)
@@ -607,6 +653,18 @@ local function ApplyUnitFrameConfig(configToUse)
         
         -- Store threat color setting for use in update functions
         targetFrame.useThreatColor = configToUse.target.useThreatColor
+
+        -- Range finder settings (read by the border's OnUpdate)
+        local rangeBorder = targetFrame.rangeBorder
+        rangeBorder.enabled = configToUse.target.rangeFinder
+        rangeBorder.spell = strtrim(configToUse.target.rangeFinderSpell or "")
+        local rangeColor = configToUse.target.rangeFinderColor or GH_COLORS.GH_RED
+        for _, edge in ipairs(rangeBorder.edges) do
+            edge:SetColorTexture(rangeColor[1], rangeColor[2], rangeColor[3], 1)
+        end
+        if not rangeBorder.enabled then
+            rangeBorder:SetAlpha(0)
+        end
         
         -- Apply health color only if not using threat-based coloring
         if not configToUse.target.useThreatColor then
